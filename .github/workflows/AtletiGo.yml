@@ -3,34 +3,28 @@ on:
   push:
     branches:
     - main
+  workflow_dispatch:
+
+# Nunca dois deploys ao mesmo tempo na VPS
+concurrency:
+  group: deploy-atletigo
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v2
-
-      - name: Add SSH key
-        uses: webfactory/ssh-agent@v0.5.3
-        with:
-          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-
-      - name: Pull latest code on VPS
+      # A chave do secret SSH_PRIVATE_KEY está no authorized_keys da VPS com um
+      # command= fixo: o login só roda o deploy do atletigo (git pull --ff-only,
+      # build, rm e up do serviço; o rm evita o KeyError 'ContainerConfig' do
+      # docker-compose 1.29). Por isso não há comandos aqui: mudar o deploy é mudar
+      # o authorized_keys na VPS.
+      - name: Deploy on VPS
         run: |
-          ssh -o StrictHostKeyChecking=no root@89.117.32.49 << 'EOF'
-            cd /var/www/portfolio-backend
-            git fetch --all
-            git reset --hard origin/main
-          EOF
-
-      - name: Restart Docker Container on VPS
-        run: |
-          ssh -o StrictHostKeyChecking=no root@89.117.32.49 << 'EOF'
-            cd /var/www/portfolio-backend
-            docker-compose down
-            docker-compose up -d --build
-          EOF
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh -T -i ~/.ssh/id_deploy -o StrictHostKeyChecking=accept-new root@187.77.232.171 < /dev/null
         env:
-          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}

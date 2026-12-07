@@ -41,3 +41,13 @@ bld/
 msbuild.log
 msbuild.err
 msbuild.wrn
+# Segredos do container (modelo em .env.example)
+.env
+.env.*
+!.env.example
+
+# Certificado dev gerado no VPS pelo setup-container.sh
+certificates/
+
+# Override do Visual Studio: na VPS o docker-compose carregaria ele automaticamente
+docker-compose.override.yml
