@@ -1,21 +1,24 @@
-version: '3.4'
-
 services:
   atletigo:
     image: ${DOCKER_REGISTRY-}atletigo
+    restart: unless-stopped
     build:
       context: .
       dockerfile: Dockerfile
-    volumes:
-      - /var/www:/var/www
-      - /etc/nginx:/etc/nginx
-      - /opt/deploy.sh:/opt/deploy.sh
-      - ~/.ssh:/root/.ssh:ro
-      - /var/run/docker.sock:/var/run/docker.sock
     ports:
-      - "8450:443"
+      - "127.0.0.1:8450:443"
+    cap_add:
+      - NET_BIND_SERVICE
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - ASPNETCORE_URLS=https://+:443;
+      # Config (não sensível)
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
+      - ASPNETCORE_URLS=https://+:443
       - ASPNETCORE_Kestrel__Certificates__Default__Password=apicert
       - ASPNETCORE_Kestrel__Certificates__Default__Path=certificates/aspnetapp.pfx
+      - CoreAuth__BaseUrl=https://api.core.matheustambosi.com
+      - CoreAuth__Issuer=https://api.core.matheustambosi.com
+      - CoreAuth__Audience=atletigo
+      # Segredos: vêm do .env (fora do git, ver .env.example)
+      - ConnectionStrings__DefaultConnection=${DB_CONNECTION_STRING}
+      - CoreAuth__ApiKey=${CORE_API_KEY}
+      - CoreAuth__JwtKey=${CORE_JWT_KEY}
